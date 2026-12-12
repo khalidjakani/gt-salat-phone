@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GT-SALAT — تطبيق إسلاميّ شامل يعمل دون إنترنت</title>
+<meta name="description" content="GT-SALAT: مواقيت الصلاة والأذان والقرآن الكريم والأذكار والقبلة والإذاعات بسمةٍ زجاجيّةٍ مريحة للعين — تطبيق أندرويد حرّ ومفتوح المصدر يعمل دون إنترنت." />
+<meta name="theme-color" content="#0F1512" />
+<link rel="icon" href="logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ألوان السمة الزجاجيّة نفسها في التطبيق: لا أبيض ناصع ولا أسود تامّ، أخضرٌ للتفاعل وذهبيٌّ للوقت. */
+  :root{
+    --bg:#0F1512; --text:#EAF1EC; --muted:#C2D0C7; --accent:#8FDDB6; --gold:#E8C766;
+    --glass:rgba(16,26,21,.58); --glass-strong:rgba(18,34,26,.70); --edge:rgba(255,255,255,.12);
+    --chip:rgba(143,221,182,.14); --on-accent:#00381F;
+    --orb-a:rgba(46,139,99,.55); --orb-b:rgba(201,162,39,.30); --orb-c:rgba(27,107,76,.45);
+    --shadow:0 18px 50px -24px rgba(0,0,0,.65);
+    --radius:22px; --maxw:1120px;
+  }
+  :root[data-theme="light"]{
+    --bg:#F4F8F5; --text:#12201A; --muted:#3C4E44; --accent:#0B5039; --gold:#6F5200;
+    --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.74); --edge:rgba(255,255,255,.85);
+    --chip:rgba(11,80,57,.10); --on-accent:#FFFFFF;
+    --orb-a:rgba(46,139,99,.30); --orb-b:rgba(201,162,39,.24); --orb-c:rgba(143,221,182,.40);
+    --shadow:0 18px 50px -28px rgba(19,78,55,.30);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Tajawal",system-ui,"Segoe UI",Tahoma,sans-serif;
+    line-height:1.75;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  /* خلفيّةٌ ثابتة من هالاتٍ ضوئيّة، يظهر الزجاج فوقها */
+  .backdrop{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .backdrop i{position:absolute;border-radius:50%;filter:blur(70px)}
+  .backdrop i:nth-child(1){width:520px;height:520px;background:var(--orb-a);top:-160px;right:-120px}
+  .backdrop i:nth-child(2){width:420px;height:420px;background:var(--orb-b);top:38%;left:-140px}
+  .backdrop i:nth-child(3){width:560px;height:560px;background:var(--orb-c);bottom:-220px;right:18%}
+  .backdrop::after{content:"";position:absolute;inset:0;opacity:.35;
+    background-image:radial-gradient(var(--edge) 1px,transparent 1px);background-size:26px 26px}
+  h1,h2,h3,.amiri{font-family:"Amiri",serif;font-weight:700}
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+  .muted{color:var(--muted)}
+  .gold{color:var(--gold)}
+  .eyebrow{color:var(--gold);font-weight:700;letter-spacing:1.5px;font-size:.85rem}
+  .num{direction:ltr;unicode-bidi:isolate}
+
+  /* الزجاج */
+  .glass{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shadow);
+    -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+  .glass.strong{background:var(--glass-strong)}
+
+  /* الشريط العلويّ */
+  .nav{position:sticky;top:10px;z-index:20;margin:10px auto 0;max-width:calc(var(--maxw) - 24px);border-radius:20px}
+  .nav-in{display:flex;align-items:center;gap:10px;height:62px;padding:0 14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800}
+  .brand img{width:34px;height:34px;border-radius:10px}
+  .brand b{font-family:"Amiri",serif;font-size:1.3rem;color:var(--accent)}
+  .nav-links{margin-inline-start:auto;display:flex;gap:4px;align-items:center}
+  .nav-links a{padding:8px 12px;border-radius:12px;color:var(--muted);font-weight:500}
+  .nav-links a:hover{color:var(--text);background:var(--chip)}
+  .icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--edge);background:var(--chip);
+    color:var(--text);cursor:pointer;font-size:1.05rem;line-height:1}
+  @media(max-width:820px){.nav-links a.hide-sm{display:none}}
+
+  /* البطل */
+  .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:64px 0 30px}
+  .hero-logo{width:96px;height:96px;border-radius:26px;box-shadow:0 0 0 1px var(--edge),0 18px 40px -18px var(--orb-a)}
+  .hero h1{font-size:clamp(34px,6vw,56px);margin:14px 0 4px;color:var(--text)}
+  .tag{font-size:1.18rem;color:var(--muted);max-width:600px;margin:0}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 4px}
+  .badge{font-size:.86rem;font-weight:500;padding:6px 13px;border-radius:999px;background:var(--chip);
+    border:1px solid var(--edge);color:var(--muted)}
+  .badge b{color:var(--accent)}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 22px;border-radius:16px;
+    font-weight:700;font-size:1rem;border:1px solid transparent;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+  .btn.primary{background:var(--accent);color:var(--on-accent);box-shadow:0 14px 30px -16px var(--orb-a)}
+  .btn.primary:hover{transform:translateY(-2px)}
+  .btn.ghost{background:var(--glass);border-color:var(--edge);color:var(--text);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .btn.ghost:hover{border-color:var(--accent)}
+  .ver{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:6px 14px;border-radius:999px;
+    background:var(--chip);border:1px solid var(--edge);color:var(--text);font-weight:700;font-size:.92rem}
+  .ver i{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--chip)}
+
+  /* نموذج الهاتف بالواجهة الزجاجيّة */
+  .phone{position:relative;width:300px;max-width:100%;margin:0 auto;aspect-ratio:9/18.5;border-radius:42px;padding:12px;
+    background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.04));border:1px solid var(--edge);box-shadow:var(--shadow)}
+  .screen{position:relative;height:100%;border-radius:32px;overflow:hidden;padding:14px 12px;display:flex;flex-direction:column;gap:9px;
+    background:linear-gradient(180deg,#0d2b24 0%,#17402f 45%,#3b3216 100%)}
+  :root[data-theme="light"] .screen{background:linear-gradient(180deg,#cfe8da 0%,#e9f3ec 50%,#f3e7be 100%)}
+  /* خلفيّات التطبيق نفسها تتبدّل في النموذج، تحت غشاوةٍ كما في الرئيسيّة */
+  .bgs{position:absolute;inset:0;z-index:0}
+  .bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s ease}
+  .bgs img.on{opacity:1}
+  .bgs::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,11,.30),rgba(8,14,11,.52))}
+  :root[data-theme="light"] .bgs::after{background:linear-gradient(180deg,rgba(244,248,245,.40),rgba(244,248,245,.62))}
+  .screen > :not(.bgs){position:relative;z-index:1}
+  /* نسخة الحاسوب في أعلى الصفحة */
+  .desk{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:22px;padding:14px 16px;border-radius:18px}
+  .desk b{color:var(--accent)}
+  .desk .lbl{flex:1 1 220px;font-size:.95rem}
+  .desk .btn{padding:10px 16px;font-size:.92rem}
+  .nav-desk{padding:8px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--chip);font-weight:700;font-size:.9rem;white-space:nowrap}
+  @media(max-width:640px){.desk .btn{flex:1 1 45%}}
+  .bg-cap{margin:12px 0 0;text-align:center;font-size:.86rem;color:var(--muted);min-height:1.6em;transition:opacity .4s}
+  .screen .g{background:var(--glass);border:1px solid var(--edge);border-radius:16px;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .s-top{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:800;color:var(--accent);font-size:.8rem}
+  .s-hero{padding:12px;display:flex;justify-content:space-between;align-items:center;background:var(--glass-strong)!important}
+  .s-hero small{display:block;color:var(--muted);font-size:.68rem}
+  .s-hero b{display:block;font-family:"Amiri",serif;font-size:1.6rem;line-height:1.2}
+  .s-hero em{font-style:normal;color:var(--gold);font-weight:700}
+  .ring{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;
+    background:conic-gradient(var(--accent) 0 62%,var(--edge) 62% 100%);-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px)}
+  .ring-wrap{position:relative;width:70px;height:70px}
+  .ring-wrap span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--accent)}
+  .s-row{display:flex;justify-content:space-between;padding:7px 12px;font-size:.78rem}
+  .s-row.on{background:var(--chip);border-radius:10px;color:var(--accent);font-weight:700}
+  .s-list{padding:6px}
+  .s-days{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .s-days div{padding:9px 4px;text-align:center;font-size:.66rem;color:var(--text)}
+  .s-bar{margin-top:auto;display:flex;justify-content:space-around;padding:9px 4px;font-size:.62rem;color:var(--muted);border-radius:18px!important}
+  .s-bar .on{color:var(--accent);font-weight:700}
+
+  /* الفواصل والأقسام */
+  .section{padding:54px 0}
+  .sec-head{text-align:center;margin-bottom:26px}
+  .sec-head h2{font-size:clamp(24px,5vw,36px);margin:6px 0}
+  .sec-head p{color:var(--muted);max-width:660px;margin:0 auto}
+
+  /* الجديد */
+  .news{display:grid;gap:16px;grid-template-columns:1.2fr .8fr}
+  .news-card{border-radius:var(--radius);padding:26px}
+  .news-card h3{margin:2px 0 12px;font-size:1.5rem;color:var(--accent)}
+  .news-card ul{margin:0;padding:0 18px 0 0}
+  .news-card li{margin:7px 0;color:var(--text)}
+  .news-card li b{color:var(--accent)}
+  .news-card .muted li{color:var(--muted)}
+
+  /* المزايا */
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+  .card{border-radius:var(--radius);padding:22px;transition:transform .2s,border-color .2s}
+  .card:hover{transform:translateY(-3px);border-color:var(--accent)}
+  .card .ic{font-size:1.5rem;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--chip);margin-bottom:10px}
+  .card h3{margin:4px 0 6px;font-size:1.3rem;color:var(--accent)}
+  .card p{margin:0;color:var(--muted);font-size:.95rem}
+
+  .panel{border-radius:28px;padding:40px 30px;text-align:center}
+  .panel .amiri{font-size:1.7rem;color:var(--gold);line-height:1.95;margin:8px 0}
+
+  /* التنزيل */
+  .download{border-radius:28px;padding:42px 30px;text-align:center}
+  .download h2{font-size:clamp(24px,5vw,34px);margin:6px 0}
+  .download .cta{justify-content:center}
+  .note{margin:14px auto 0;font-size:.92rem;color:var(--muted);max-width:760px}
+  .alert{margin:22px auto 0;max-width:760px;text-align:right;border-radius:18px;padding:16px 18px;
+    background:var(--chip);border:1px solid var(--edge)}
+  .alert b{color:var(--gold)}
+  .alert ol{margin:8px 0 0;padding:0 20px 0 0}
+  .fp{display:block;margin-top:8px;font-family:ui-monospace,monospace;font-size:.78rem;word-break:break-all;color:var(--muted);direction:ltr;text-align:left}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;text-align:right}
+  .split > div{border-radius:20px;padding:20px}
+  .split h3{margin:0 0 4px;font-size:1.25rem;color:var(--accent)}
+
+  /* المصادر */
+  .src-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .src{display:block;border-radius:18px;padding:15px 18px;transition:transform .18s,border-color .18s}
+  .src:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .src b{display:block;color:var(--text);font-weight:700;margin-bottom:2px}
+  .src span{color:var(--muted);font-size:.9rem}
+
+  .dev{border-radius:28px;padding:34px;text-align:center}
+  .dev h3{font-size:1.8rem;margin:6px 0}
+  .dev .cta{justify-content:center}
+
+  .older{display:flex;flex-direction:column;gap:12px;max-width:620px;margin:20px auto 0}
+  .older .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+  .older .row b{min-width:70px}
+  .older .row small{flex-basis:100%;text-align:center;color:var(--muted)}
+
+  footer{padding:34px 0 40px;text-align:center;color:var(--muted)}
+  footer .amiri{color:var(--gold);font-size:1.25rem;margin:0 0 8px}
+  footer a{color:var(--accent)}
+
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}.reveal{opacity:1;transform:none}}
+  @media(max-width:900px){
+    .hero{grid-template-columns:1fr;text-align:center;padding:40px 0 20px;gap:28px}
+    .hero .tag{margin:0 auto}
+    .badges,.hero .cta{justify-content:center}
+    .news,.split{grid-template-columns:1fr}
+  }
+  @media(max-width:640px){
+    .wrap{padding:0 16px}
+    .nav{margin:8px 10px 0}
+    .section{padding:38px 0}
+    .hero .cta .btn,.download .cta .btn{flex:1 1 100%}
+    .download,.panel{padding:28px 16px}
+    .panel .amiri{font-size:1.3rem}
+    .phone{width:260px}
+    .backdrop i{filter:blur(56px)}
+  }
+
+  /* ── التجاوب مع الهاتف ─────────────────────────────────────────────
+     قائمة ☰ بدل الروابط المخفيّة، وبطاقتان في السطر بخطوطٍ أصغر، ولا فيضَ أفقيّاً. */
+  html{overflow-x:hidden}
+  .menu-btn{display:none}
+  .mnav{display:none}
+  @media(max-width:900px){
+    .menu-btn{display:inline-flex;align-items:center;justify-content:center}
+    .mnav{position:fixed;top:82px;left:12px;right:12px;z-index:30;border-radius:20px;padding:8px;flex-direction:column;gap:2px}
+    .mnav.open{display:flex}
+    .mnav a{padding:13px 16px;border-radius:14px;font-weight:600;color:var(--text)}
+    .mnav a:active,.mnav a:hover{background:var(--chip)}
+  }
+  @media(max-width:640px){
+    .nav-in{height:56px;padding:0 10px;gap:6px}
+    .brand b{font-size:1.1rem}
+    .brand img{width:30px;height:30px}
+    .icon-btn{width:38px;height:38px}
+    .hero{padding:22px 0 8px;gap:18px}
+    .hero-logo{width:70px;height:70px;border-radius:20px}
+    .hero h1{font-size:34px;margin:8px 0 2px}
+    .tag{font-size:1rem;line-height:1.75}
+    .badges{gap:6px;margin-top:14px}
+    .badge{font-size:.76rem;padding:5px 10px}
+    .section{padding:28px 0}
+    .sec-head{margin-bottom:16px}
+    .sec-head h2{font-size:1.55rem}
+    .sec-head p{font-size:.9rem}
+    .news-card{padding:18px}
+    .news-card h3{font-size:1.25rem}
+    .news-card li{font-size:.92rem;margin:5px 0}
+    .grid{grid-template-columns:1fr 1fr;gap:10px}
+    .card{padding:14px 12px;border-radius:18px}
+    .card:hover{transform:none}
+    .card .ic{width:40px;height:40px;font-size:1.15rem;margin-bottom:6px}
+    .card h3{font-size:1.02rem;margin:2px 0 4px}
+    .card p{font-size:.82rem;line-height:1.6}
+    .src-grid{grid-template-columns:1fr 1fr;gap:8px}
+    .src{padding:11px 12px;border-radius:14px}
+    .src b{font-size:.86rem}
+    .src span{font-size:.76rem;line-height:1.5}
+    .panel .amiri{font-size:1.2rem}
+    .dev{padding:24px 16px}
+    footer{padding:24px 0 30px}
+    footer .amiri{font-size:1.02rem}
+    footer p{font-size:.85rem}
+  }
+  @media(max-width:360px){.grid,.src-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="nav glass strong">
+  <div class="nav-in">
+    <a class="brand" href="#top"><img src="logo.png" alt="" /><b>GT‑SALAT</b></a>
+    <nav class="nav-links" aria-label="أقسام الصفحة">
+      <a class="hide-sm" href="#news">الجديد</a>
+      <a class="hide-sm" href="#features">المميزات</a>
+      <a class="hide-sm" href="#download">التنزيل</a>
+      <a class="hide-sm" href="#sources">المصادر</a>
+      <a class="nav-desk" target="_blank" rel="noopener noreferrer" href="https://salehgnutux.github.io/GT-SALAT/">💻 نسخة الحاسوب</a>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="قائمة الأقسام" aria-expanded="false">☰</button>
+      <button class="icon-btn" id="themeBtn" aria-label="تبديل الوضع الداكن والفاتح">🌙</button>
+    </nav>
+  </div>
+</header>
+<nav class="mnav glass strong" id="mnav" aria-label="أقسام الصفحة"><a href="#news">الجديد</a><a href="#features">المميزات</a><a href="#download">التنزيل</a><a href="#sources">المصادر</a></nav>
+
+<a id="top"></a>
+<div class="wrap">
+  <section class="hero">
+    <div class="reveal">
+      <img class="hero-logo" src="logo.png" alt="شعار GT‑SALAT" />
+      <h1>GT‑SALAT</h1>
+      <p class="tag">رفيقُك الإسلاميُّ الشامل: مواقيتُ الصلاة والأذانُ والقرآنُ الكريم والأذكارُ والقبلةُ والإذاعات، بسمةٍ زجاجيّةٍ مريحةٍ للعين، <b class="gold">ويعمل دون إنترنت</b>.</p>
+      <div class="badges">
+        <span class="badge">📶 يعمل <b>دون إنترنت</b></span>
+        <span class="badge">🔓 حرٌّ ومفتوح المصدر</span>
+        <span class="badge">🛡️ بلا تتبُّع ولا إعلانات</span>
+        <span class="badge">🤖 أندرويد 8 فما فوق</span>
+      </div>
+      <div class="cta">
+        <a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v2.3.1/GT-SALAT-v2.3.1-foss.apk">⬇️ تنزيل v2.3.1</a>
+        <a class="btn ghost" href="#news">✨ ما الجديد</a>
+      </div>
+      <span class="ver"><i></i>الإصدار المستقرّ <span class="num">v2.3.1</span> · نونبر 2026</span>
+      <div class="desk glass">
+        <span class="lbl">💻 <b>متوفّرٌ أيضاً للحاسوب</b>: نسخة غنو/لينكس بالمزايا نفسها.</span>
+        <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://salehgnutux.github.io/GT-SALAT/">🌐 موقع نسخة الحاسوب</a>
+        <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT">📦 مستودعها على GitHub</a>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="phone" aria-hidden="true">
+        <div class="screen">
+          <div class="bgs">
+            <img src="backgrounds/hassan_night.webp" alt="" data-title="مسجد حسّان ليلاً · الرباط" class="on" />
+            <img src="backgrounds/haram.webp" alt="" data-title="المسجد الحرام · مكّة المكرّمة" loading="lazy" />
+            <img src="backgrounds/nabawi.webp" alt="" data-title="المسجد النبويّ · المدينة المنوّرة" loading="lazy" />
+            <img src="backgrounds/aqsa.webp" alt="" data-title="قبّة الصخرة · المسجد الأقصى المبارك" loading="lazy" />
+            <img src="backgrounds/hassan2_sea.webp" alt="" data-title="مسجد الحسن الثاني · الدار البيضاء" loading="lazy" />
+            <img src="backgrounds/qarawiyyin.webp" alt="" data-title="جامع القرويّين · فاس" loading="lazy" />
+            <img src="backgrounds/hassan2_sunset.webp" alt="" data-title="مسجد الحسن الثاني عند الغروب · الدار البيضاء" loading="lazy" />
+            <img src="backgrounds/hassan_day.webp" alt="" data-title="مسجد حسّان نهاراً · الرباط" loading="lazy" />
+          </div>
+          <div class="g s-top"><span>☀</span><span>GT‑SALAT</span><span>⚙</span></div>
+          <div class="g s-hero">
+            <div><small>الصلاة القادمة</small><b>الظهر</b><em class="num">12:16</em></div>
+            <div class="ring-wrap"><div class="ring"></div><span class="num">03:59</span></div>
+          </div>
+          <div class="s-days"><div class="g">ذكر اليوم</div><div class="g">حكمة اليوم</div><div class="g">آية اليوم</div></div>
+          <div class="g s-list">
+            <div class="s-row"><span>الفجر</span><span class="num">05:22</span></div>
+            <div class="s-row on"><span>الظهر</span><span class="num">12:16</span></div>
+            <div class="s-row"><span>العصر</span><span class="num">15:09</span></div>
+            <div class="s-row"><span>المغرب</span><span class="num">17:34</span></div>
+            <div class="s-row"><span>العشاء</span><span class="num">18:50</span></div>
+          </div>
+          <div class="g s-bar"><span class="on">الرئيسيّة</span><span>المواقيت</span><span>القبلة</span><span>المزيد</span><span>الإعدادات</span></div>
+        </div>
+      </div>
+      <p class="bg-cap" id="bgCap" aria-live="polite">مسجد حسّان ليلاً · الرباط</p>
+    </div>
+  </section>
+
+  <section class="section" id="news">
+    <div class="sec-head reveal">
+      <div class="eyebrow">آخر الإصدارات</div>
+      <h2>الجديد في GT‑SALAT</h2>
+      <p>الإصدار 2.3 يعرض رواية ورش بنصّها الحقيقيّ وبالخطّ المغربيّ، والقرآن متّصلاً كالمصحف، والتحديث من داخل التطبيق في النسختين.</p>
+    </div>
+    <div class="news">
+      <div class="news-card glass strong reveal">
+        <div class="eyebrow">الإصدار <span class="num">2.3</span> · صدر في 13 نونبر 2026، و<span class="num">2.3.1</span> يُصلح «مواقع سابقة»</div>
+        <h3>ورشٌ بالخطّ المغربيّ وقرآنٌ متّصلٌ كالمصحف</h3>
+        <ul>
+          <li><b>رواية ورش بنصّها الحقيقيّ</b> من مجمّع الملك فهد <b>وبالخطّ المغربيّ</b>، ومعها قالون والدوري، وكلّها دون إنترنت.</li>
+          <li><b>القرآن النصّيّ متّصلٌ</b> صفحةً صفحة كالمصحف، والبطاقات خيار.</li>
+          <li><b>خطّ المجمّع العثمانيّ</b> لرواية حفص والتفسير.</li>
+          <li><b>تسجيلاتٌ جديدةٌ</b> لأذكار الصباح والمساء والنوم، ونافذة <b>المواقع السابقة</b>.</li>
+          <li><b>التحديث من داخل التطبيق</b> في نسخة Google أيضاً، وإذاعة الطبلاوي.</li>
+        </ul>
+      </div>
+      <div class="news-card glass reveal">
+        <div class="eyebrow">الإصدار <span class="num">2.2</span> · صدر في 11 نونبر 2026</div>
+        <h3>رئيسيّةٌ أرحب وإعداداتٌ بطاقات</h3>
+        <ul class="muted">
+          <li>مواقيت الرئيسيّة صفٌّ عرضيٌّ يُقلَب بلمسة</li>
+          <li>الإعدادات بطاقاتٌ تفتح صفحات أقسامها</li>
+          <li>الأذكار بطاقاتٌ تُنقَر للعدّ</li>
+          <li>مؤقّت الإذاعة حلقةٌ تتناقص في مكانه</li>
+          <li>القارئ محمد محمود الطبلاوي</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="sec-head reveal">
+      <div class="eyebrow">ما يقدّمه التطبيق</div>
+      <h2>مميّزاتٌ غنيّة في تطبيقٍ واحد</h2>
+      <p>كلُّ ما يحتاجه المسلم في يومه، بواجهةٍ عربيّةٍ زجاجيّةٍ في الوضعين الداكن والفاتح.</p>
+    </div>
+    <div class="grid">
+      <div class="card glass reveal"><div class="ic">🕌</div><h3>مواقيت وأذان في وقته</h3><p><span class="num">22</span> طريقة حساب محلّيّة، وأذانٌ يصدر في وقته والتطبيق مغلق والشاشة مطفأة، بالصيغة المغربيّة أو غيرها، مع نافذة أذانٍ فوق القفل وزرّ إيقافٍ منبثق.</p></div>
+      <div class="card glass reveal"><div class="ic">📖</div><h3>القرآن الكريم</h3><p>نصٌّ متّصلٌ كالمصحف باستماعٍ آية-بآية وتظليلٍ متزامن (<span class="num">12</span> قارئاً)، وتلاواتٌ كاملة، و<span class="num">4</span> روايات (ورش بالخطّ المغربيّ)، ومصحفٌ مصوَّر، وتفسيرٌ ميسّر، وبحثٌ في الآيات، وتنزيلٌ للعمل دون إنترنت.</p></div>
+      <div class="card glass reveal"><div class="ic">📻</div><h3>الإذاعات</h3><p><span class="num">36</span> إذاعةً قرآنيّةً ببثٍّ حيٍّ في الخلفيّة يعيد الاتّصال تلقائيّاً، مع مؤقّتٍ لإيقاف البثّ وإذاعاتٍ مخصّصة.</p></div>
+      <div class="card glass reveal"><div class="ic">📿</div><h3>الأذكار وحصن المسلم</h3><p>أذكار الصباح والمساء والنوم بعدٍّ تنازليّ وصوتٍ مسجَّل، وحصن المسلم في <span class="num">132</span> باباً، وتسبيحٌ صوتيّ.</p></div>
+      <div class="card glass reveal"><div class="ic">✨</div><h3>السمة الزجاجيّة</h3><p>بطاقاتٌ كالزجاج فوق خلفيّات مساجد أو صورتك أنت، بشدّة تغبيشٍ تضبطها، وألوانٍ محسوبة التباين لراحة العين.</p></div>
+      <div class="card glass reveal"><div class="ic">🧭</div><h3>القبلة والموقع</h3><p>بوصلةٌ حيّة، وتحديد الموقع من GPS دون إنترنت، وقاعدةٌ مضمَّنة من <span class="num">657</span> مدينة، منها <span class="num">372</span> مدينةً وبلدةً مغربيّة.</p></div>
+      <div class="card glass reveal"><div class="ic">💧</div><h3>الطهارة والصلاة</h3><p>دروسٌ مصوَّرة على المذهب المالكيّ، بمصادرها، وأداتان: «هل يجوز لي القصر؟» و«طهرت الآن، ماذا أصلّي؟».</p></div>
+      <div class="card glass reveal"><div class="ic">🌿</div><h3>الرقية الشرعية</h3><p>آياتٌ وأدعيةٌ للقراءة أو الاستماع بتظليلٍ متزامن، وتسجيلٌ كامل.</p></div>
+      <div class="card glass reveal"><div class="ic">📱</div><h3>ودجتات وإشعارات</h3><p>ثلاث ودجتاتٍ زجاجيّة لسطح الشاشة، وإشعارٌ دائمٌ بعدٍّ تنازليّ، وتذكيراتٌ تفتح القسم المناسب بنقرة.</p></div>
+      <div class="card glass reveal"><div class="ic">🌙</div><h3>رمضان والسُّنن</h3><p>بطاقةٌ بعدٍّ للإفطار والسحور وإمساكيّةٌ شهريّة، وتذكيرات السُّنن بحسب التقويم الهجريّ.</p></div>
+      <div class="card glass reveal"><div class="ic">💾</div><h3>نسخٌ احتياطيّ</h3><p>إعداداتك وموضع قراءتك واستماعك وما نزّلته في حزمةٍ واحدة، والمستورِد يختار ما يستعيد.</p></div>
+      <div class="card glass reveal"><div class="ic">⬇️</div><h3>تحديثٌ من داخل التطبيق</h3><p>في النسختين: إشعارٌ بالجديد وفحصٌ يدويّ، والتنزيل والتثبيت من داخل التطبيق، وخيارٌ للنسخ الاختباريّة.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="panel glass strong reveal">
+      <div class="eyebrow">مبدأ التصميم</div>
+      <p class="amiri">كلُّ ما يُمكن أن يعمل محلّيّاً يعمل محلّيّاً،<br />وما يحتاج إنترنت يُنزَّل مرّةً ليعمل بعدها دون اتّصال.</p>
+      <p class="muted">خصوصيّةٌ كاملة: لا حساباتٌ ولا تتبُّعٌ ولا إعلانات. حساب المواقيت والقبلة كلّه على جهازك.</p>
+    </div>
+  </section>
+
+  <section class="section" id="download">
+    <div class="download glass strong reveal">
+      <div class="eyebrow">الإصدار المستقرّ</div>
+      <h2>نزّل التطبيق</h2>
+      <span class="ver"><i></i><span class="num">v2.3.1</span> مستقرّ</span>
+      <div class="cta">
+        <a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v2.3.1/GT-SALAT-v2.3.1-foss.apk">⬇️ النسخة الحرّة (foss)</a>
+        <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v2.3.1/GT-SALAT-v2.3.1-full.apk">⬇️ نسخة Google (full)</a>
+        <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/tag/v2.3.1">📄 صفحة الإصدار</a>
+      </div>
+      <p class="note"><b>الحرّة (foss)</b> بلا خدمات Google، وتُحدَّث من داخل التطبيق، وهي المقترحة. و<b>نسخة Google (full)</b> تحدّد الموقع عبر خدمات Google، وصارت تُحدَّث من داخل التطبيق أيضاً منذ v2.3 (من ثبّتها قبل ذلك يحدّث يدويّاً مرّةً واحدة). ولا تثبّت النسختين معاً، فلكلٍّ منهما تطبيقٌ مستقلّ ويتكرّر الأذان.</p>
+
+      <div class="alert">
+        <b>⚠️ لمن ثبّت v1.18 أو أقدم:</b> تغيّر مفتاح توقيع التطبيق منذ v2.0، فلا يمكن التثبيت فوق النسخة القديمة ولا التحديث من داخلها. مرّةً واحدة:
+        <ol>
+          <li>صدّر نسختك الاحتياطيّة من الإعدادات واحفظها خارج مجلّد التطبيق.</li>
+          <li>احذف النسخة القديمة، وثبّت v2.3.1.</li>
+          <li>استورد نسختك، وأعد تفعيل صلاحيّات الخلفيّة من «موثوقيّة التنبيهات».</li>
+        </ol>
+        <span class="fp">SHA-256: 2C:BB:4A:32:85:E7:C2:E8:87:07:D1:89:17:AE:8B:5C:CC:4B:A2:10:CE:9D:81:41:9B:D5:D6:BD:80:D8:1C:05</span>
+      </div>
+
+      <p class="note">بعد التثبيت فعّل «مصادر غير معروفة» إن طُلب، ثمّ <b>إعفاء البطاريّة والتشغيل التلقائيّ</b> من بطاقة «موثوقيّة التنبيهات»، ليصل الأذان في وقته.</p>
+
+      <div class="split">
+        <div class="glass">
+          <h3>🧪 النسخ الاختباريّة</h3>
+          <p class="muted" style="margin:0">لتجربة الجديد قبل صدوره: فعّل «إشعارٌ عند توفّر تحديثاتٍ اختباريّة» في الإعدادات ← «حول».</p>
+        </div>
+        <div class="glass">
+          <h3>💻 نسخة سطح المكتب</h3>
+          <p class="muted" style="margin:0 0 10px">لغنو/لينكس بالمزايا نفسها، بصيغ AppImage وdeb وrpm، بالسمة الزجاجيّة وخلفيّات المساجد نفسها. آخر إصدار: <span class="num">2.5.1</span>.</p>
+          <div class="cta" style="margin-top:0;justify-content:flex-start">
+            <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://salehgnutux.github.io/GT-SALAT/">🌐 موقعها</a>
+            <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT/releases/latest">⬇️ تنزيل</a>
+            <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT">📦 المستودع</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sources">
+    <div class="sec-head reveal">
+      <div class="eyebrow">قامت على أكتاف الحرّ والمفتوح</div>
+      <h2>المصادر المعتمَدة</h2>
+      <p>محتوىً وبياناتٌ من مشاريع GNUTUX ومصادرَ حرّة، بالشكر والتقدير.</p>
+    </div>
+    <div class="src-grid">
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT_HISNMUSLIM"><b>GT_HISNMUSLIM</b><span>حصن المسلم المصنّف (132 باباً)</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX"><b>GT‑SIRM</b><span>أحاديث · أدعية · حِكَم · أسماء الله</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT_QURANRADIO"><b>GT_QURANRADIO</b><span>قائمة إذاعات القرآن</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-QURANREADER"><b>GT‑QURANREADER</b><span>فهرس القرآن والروايات والقرّاء</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://alquran.cloud"><b>alquran.cloud</b><span>النصّ العثمانيّ والتفسير الميسّر والروايات</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://everyayah.com"><b>everyayah.com</b><span>صوت القرآن آية-بآية (13 قارئاً)</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://mp3quran.net"><b>mp3quran.net</b><span>تلاوات السور الكاملة</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/Quran-PNG"><b>Quran‑PNG</b><span>صور صفحات مصحف المدينة (حفص)</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://github.com/QuranHub/quran-pages-images"><b>QuranHub/quran-pages-images</b><span>صور مصحف ورش (مجمّع الملك فهد)</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://aladhan.com"><b>AlAdhan API</b><span>المواقيت والتاريخ الهجريّ</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://github.com/batoulapps/adhan-java"><b>Adhan (Batoul Apps)</b><span>حساب المواقيت والقبلة محلّيّاً</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://www.geonames.org"><b>GeoNames</b><span>إحداثيّات المدن والبلدات المغربيّة (CC BY 4.0)</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright"><b>OpenStreetMap · Nominatim</b><span>الموقع بلا Google، والأسماء العربيّة للبلدات المغربيّة (ODbL)</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://www.amirifont.org"><b>خطّ أميري</b><span>الخطّ القرآنيّ للنصوص</span></a>
+      <a class="src glass" target="_blank" rel="noopener noreferrer" href="https://design.ubuntu.com/font"><b>خطّ Ubuntu Arabic</b><span>خطّ الواجهة</span></a>
+    </div>
+  </section>
+
+  <section class="section" id="dev">
+    <div class="dev glass reveal">
+      <div class="eyebrow">المطوّر</div>
+      <h3 class="amiri">SalehGNUTUX</h3>
+      <p class="muted">مطوّرُ برمجيّاتٍ حرّةٍ ومفتوحةِ المصدر، عربيّة الهويّة.</p>
+      <div class="cta">
+        <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX">GitHub</a>
+        <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://salehgnutux.github.io/gnutux/">مشاريع GNUTUX</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="older">
+    <div class="download glass reveal">
+      <div class="eyebrow">للرجوع أو للأجهزة القديمة</div>
+      <h2>نسخٌ سابقة</h2>
+      <p class="muted">آخر ثلاث نسخٍ قبل الحاليّة، ولغيرها زرّ كلّ الإصدارات.</p>
+      <div class="older">
+        <div class="row">
+          <b class="num">v2.1</b>
+          <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v2.1/GT-SALAT-v2.1-foss.apk">⬇️ foss</a>
+          <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v2.1/GT-SALAT-v2.1-full.apk">⬇️ full</a>
+        </div>
+        <div class="row">
+          <b class="num">v2.0</b>
+          <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v2.0/GT-SALAT-v2.0-foss.apk">⬇️ foss</a>
+          <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v2.0/GT-SALAT-v2.0-full.apk">⬇️ full</a>
+        </div>
+        <div class="row">
+          <b class="num">v1.18</b>
+          <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v1.18/GT-SALAT-v1.18-foss.apk">⬇️ foss</a>
+          <a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases/download/v1.18/GT-SALAT-v1.18-full.apk">⬇️ full</a>
+          <small>بمفتاح التوقيع القديم: لا تُثبَّت فوق v2.0 وما بعدها، ولا العكس.</small>
+        </div>
+      </div>
+      <div class="cta">
+        <a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/releases">📄 كلّ الإصدارات</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="amiri">﴾ وَقُلِ اعْمَلُوا فَسَيَرَى اللَّهُ عَمَلَكُمْ وَرَسُولُهُ وَالْمُؤْمِنُونَ ﴿</p>
+    <p>© GNUTUX 2026 · رخصة <a target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/blob/main/LICENSE">GNU GPL v3</a> · قاعدة المواقع بترخيص <a target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE/blob/main/app/src/main/assets/content/places.LICENSE.txt">ODbL</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/SalehGNUTUX/GT-SALAT-PHONE">المستودع</a></p>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var root=document.documentElement, btn=document.getElementById('themeBtn');
+    var param=new URLSearchParams(location.search).get('theme');
+    var saved=null; try{ saved=localStorage.getItem('gt-theme'); }catch(e){}
+    var theme=param||saved||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');
+    root.setAttribute('data-theme',theme);
+    function sync(){
+      var light=root.getAttribute('data-theme')==='light';
+      btn.textContent=light?'🌙':'☀️';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content',light?'#F4F8F5':'#0F1512');
+    }
+    sync();
+    btn.addEventListener('click',function(){
+      var next=root.getAttribute('data-theme')==='light'?'dark':'light';
+      root.setAttribute('data-theme',next); try{ localStorage.setItem('gt-theme',next); }catch(e){} sync();
+    });
+    // تبديل خلفيّات النموذج كلّ بضع ثوانٍ، إلّا مع «تقليل الحركة».
+    (function(){
+      var imgs=document.querySelectorAll('.bgs img'), cap=document.getElementById('bgCap'), i=0;
+      if(root.getAttribute('data-theme')==='light'){
+        imgs[0].classList.remove('on'); i=imgs.length-1; imgs[i].classList.add('on'); cap.textContent=imgs[i].getAttribute('data-title');
+      }
+      if(imgs.length<2||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      setInterval(function(){
+        imgs[i].classList.remove('on'); i=(i+1)%imgs.length; imgs[i].classList.add('on');
+        cap.style.opacity=0; setTimeout(function(){ cap.textContent=imgs[i].getAttribute('data-title'); cap.style.opacity=1; },400);
+      },4500);
+    })();
+    try{
+      var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.1});
+      document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+    }catch(e){ document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in')}); }
+
+    // قائمة الأقسام على الهاتف: تُفتَح بـ☰ وتُغلَق باختيار رابطٍ أو بالنقر خارجها.
+    (function(){
+      var mb=document.getElementById('menuBtn'), mn=document.getElementById('mnav');
+      if(!mb||!mn) return;
+      function set(o){ mn.classList.toggle('open',o); mb.setAttribute('aria-expanded',o?'true':'false'); mb.textContent=o?'✕':'☰'; }
+      mb.addEventListener('click',function(e){ e.stopPropagation(); set(!mn.classList.contains('open')); });
+      mn.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',function(){ set(false); }); });
+      document.addEventListener('click',function(e){ if(mn.classList.contains('open')&&!mn.contains(e.target)) set(false); });
+    })();
+  })();
+</script>
+</body>
+</html>
